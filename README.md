@@ -1,1 +1,1 @@
-# SDA
+# lucrari practice la SDA
