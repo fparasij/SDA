@@ -1,0 +1,93 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_LINE 1024
+#define MAX_PRODUCTS 500
+
+typedef struct {
+    char name[100];
+    double revenue;
+} Product;
+
+int parseMonth(const char *date) {
+    int d, m, y;
+    sscanf(date, "%d/%d/%d", &d, &m, &y);
+    return m;
+}
+
+int main() {
+    FILE *fp = fopen("sales.csv", "r");
+    if (!fp) {
+        printf("Nu s-a putut deschide fișierul.\n");
+        return 1;
+    }
+
+    char line[MAX_LINE];
+    double monthlyRevenue[13] = {0}; 
+    Product products[MAX_PRODUCTS];
+    int productCount = 0;
+
+    fgets(line, MAX_LINE, fp);
+
+    while (fgets(line, MAX_LINE, fp)) {
+        char date[20], id[20], name[100], category[50], subcat[50], country[50], city[50];
+        double price;
+        int qty;
+
+        char *token = strtok(line, ",");
+        strcpy(date, token);
+
+        token = strtok(NULL, ","); strcpy(id, token);
+        token = strtok(NULL, ","); strcpy(name, token);
+        token = strtok(NULL, ","); strcpy(category, token);
+        token = strtok(NULL, ","); strcpy(subcat, token);
+        token = strtok(NULL, ","); price = atof(token);
+        token = strtok(NULL, ","); qty = atoi(token);
+        token = strtok(NULL, ","); strcpy(country, token);
+        token = strtok(NULL, ","); strcpy(city, token);
+
+        double revenue = price * qty;
+
+        int month = parseMonth(date);
+        monthlyRevenue[month] += revenue;
+
+        int found = 0;
+        for (int i = 0; i < productCount; i++) {
+            if (strcmp(products[i].name, name) == 0) {
+                products[i].revenue += revenue;
+                found = 1;
+                break;
+            }
+        }
+        if (!found && productCount < MAX_PRODUCTS) {
+            strcpy(products[productCount].name, name);
+            products[productCount].revenue = revenue;
+            productCount++;
+        }
+    }
+
+    fclose(fp);
+
+    printf("Venit total lunar:\n");
+    for (int i = 1; i <= 12; i++) {
+        printf("Luna %d: %.2f\n", i, monthlyRevenue[i]);
+    }
+
+    for (int i = 0; i < productCount - 1; i++) {
+        for (int j = i + 1; j < productCount; j++) {
+            if (products[j].revenue > products[i].revenue) {
+                Product tmp = products[i];
+                products[i] = products[j];
+                products[j] = tmp;
+            }
+        }
+    }
+
+    printf("\nTop 5 produse:\n");
+    for (int i = 0; i < 5 && i < productCount; i++) {
+        printf("%s: %.2f\n", products[i].name, products[i].revenue);
+    }
+
+    return 0;
+}
